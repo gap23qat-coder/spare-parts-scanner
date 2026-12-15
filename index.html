@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPARE PARTS LOOKUP</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 20px;
+      background: #f4f6f8;
+    }
+
+    h2 {
+      color: #17365d;
+    }
+
+    #reader {
+      max-width: 450px;
+      margin: 20px auto;
+    }
+
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 400px;
+      padding: 14px;
+      margin: 8px auto;
+      font-size: 17px;
+    }
+
+    button {
+      background: #1769aa;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #message {
+      margin: 15px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>SPARE PARTS LOOKUP</h2>
+
+  <p>Scan a spare parts barcode or enter a part number.</p>
+
+  <div id="reader"></div>
+
+  <input
+    type="text"
+    id="partNumber"
+    placeholder="Enter Part Number manually"
+  >
+
+  <button onclick="manualSearch()">
+    SEARCH PART NUMBER
+  </button>
+
+  <button onclick="startScanner()">
+    START CAMERA SCANNER
+  </button>
+
+  <div id="message"></div>
+
+  <script>
+    // We will insert your Apps Script URL in the next step.
+    const APPS_SCRIPT_URL =
+      "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+    let scanner = null;
+    let busy = false;
+
+    function showMessage(message) {
+      document.getElementById("message").textContent = message;
+    }
+
+    function searchPart(partNumber) {
+      const part = partNumber.trim();
+
+      if (!part) {
+        showMessage("Please enter a part number.");
+        return;
+      }
+
+      if (APPS_SCRIPT_URL.includes("PASTE_YOUR")) {
+        showMessage("Application connection is not configured yet.");
+        return;
+      }
+
+      showMessage("Searching part number...");
+
+      window.location.href =
+        APPS_SCRIPT_URL + "?part=" + encodeURIComponent(part);
+    }
+
+    function manualSearch() {
+      searchPart(document.getElementById("partNumber").value);
+    }
+
+    function startScanner() {
+      if (scanner) {
+        return;
+      }
+
+      if (!window.Html5QrcodeScanner) {
+        showMessage("Scanner library could not load. Check internet.");
+        return;
+      }
+
+      showMessage("Starting camera...");
+
+      scanner = new Html5QrcodeScanner(
+        "reader",
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 150 }
+        },
+        false
+      );
+
+      scanner.render(function(decodedText) {
+        if (busy) return;
+
+        busy = true;
+
+        document.getElementById("partNumber").value = decodedText;
+        showMessage("Barcode detected. Searching...");
+
+        scanner.clear().then(function() {
+          scanner = null;
+          searchPart(decodedText);
+        }).catch(function() {
+          searchPart(decodedText);
+        });
+
+      }, function() {});
+    }
+  </script>
+
+</body>
+</html>
