@@ -90,23 +90,41 @@
     }
 
     function searchPart(partNumber) {
-      const part = partNumber.trim();
+  const part = partNumber.trim();
 
-      if (!part) {
-        showMessage("Please enter a part number.");
-        return;
-      }
+  if (!part) {
+    showMessage("Please enter a part number.");
+    return;
+  }
 
-      if (APPS_SCRIPT_URL.includes("PASTE_YOUR")) {
-        showMessage("Application connection is not configured yet.");
-        return;
-      }
+  if (APPS_SCRIPT_URL.includes("PASTE_YOUR")) {
+    showMessage("Application connection is not configured yet.");
+    return;
+  }
 
-      showMessage("Searching part number...");
+  const resultURL =
+    APPS_SCRIPT_URL + "?part=" + encodeURIComponent(part);
 
-      window.location.href =
-        APPS_SCRIPT_URL + "?part=" + encodeURIComponent(part);
-    }
+  showMessage("Part number detected: " + part);
+
+  const message = document.getElementById("message");
+
+  const link = document.createElement("a");
+  link.href = resultURL;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "VIEW PART DETAILS";
+  link.style.display = "block";
+  link.style.margin = "15px auto";
+  link.style.padding = "15px";
+  link.style.background = "#1769aa";
+  link.style.color = "white";
+  link.style.textDecoration = "none";
+  link.style.maxWidth = "300px";
+  link.style.borderRadius = "6px";
+
+  message.appendChild(link);
+}
 
     function manualSearch() {
       searchPart(document.getElementById("partNumber").value);
