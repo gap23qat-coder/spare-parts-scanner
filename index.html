@@ -20,10 +20,15 @@
     }
 
     #reader {
-      max-width: 450px;
-      margin: 20px auto;
-    }
+  width: 100%;
+  max-width: 650px;
+  margin: 15px auto;
+}
 
+#reader video {
+  width: 100% !important;
+  height: auto !important;
+}
     input, button {
       box-sizing: border-box;
       width: 100%;
@@ -120,13 +125,18 @@
       showMessage("Starting camera...");
 
       scanner = new Html5QrcodeScanner(
-        "reader",
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 150 }
-        },
-        false
-      );
+  "reader",
+  {
+    fps: 15,
+    qrbox: function(viewfinderWidth, viewfinderHeight) {
+      return {
+        width: Math.floor(viewfinderWidth * 0.95),
+        height: Math.floor(viewfinderHeight * 0.75)
+      };
+    }
+  },
+  false
+);
 
       scanner.render(function(decodedText) {
         if (busy) return;
