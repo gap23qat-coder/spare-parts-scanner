@@ -89,7 +89,8 @@
       document.getElementById("message").textContent = message;
     }
 
-    function searchPart(partNumber) {
+   
+function searchPart(partNumber) {
   const part = partNumber.trim();
 
   if (!part) {
@@ -102,18 +103,20 @@
     return;
   }
 
-  const resultURL =
-    APPS_SCRIPT_URL + "?part=" + encodeURIComponent(part);
-
-  showMessage("Part number detected: " + part);
-
   const message = document.getElementById("message");
 
+  // Remove the previous result link.
+  message.replaceChildren();
+
+  message.textContent = "Part number detected: " + part;
+
   const link = document.createElement("a");
-  link.href = resultURL;
+  link.href =
+    APPS_SCRIPT_URL + "?part=" + encodeURIComponent(part);
   link.target = "_blank";
   link.rel = "noopener";
   link.textContent = "VIEW PART DETAILS";
+
   link.style.display = "block";
   link.style.margin = "15px auto";
   link.style.padding = "15px";
@@ -130,10 +133,14 @@
       searchPart(document.getElementById("partNumber").value);
     }
 
-    function startScanner() {
+        function startScanner() {
       if (scanner) {
         return;
       }
+
+      busy = false;
+
+      document.getElementById("reader").innerHTML = "";
 
       if (!window.Html5QrcodeScanner) {
         showMessage("Scanner library could not load. Check internet.");
@@ -143,18 +150,18 @@
       showMessage("Starting camera...");
 
       scanner = new Html5QrcodeScanner(
-  "reader",
-  {
-    fps: 15,
-    qrbox: function(viewfinderWidth, viewfinderHeight) {
-      return {
-        width: Math.floor(viewfinderWidth * 0.95),
-        height: Math.floor(viewfinderHeight * 0.75)
-      };
-    }
-  },
-  false
-);
+        "reader",
+        {
+          fps: 15,
+          qrbox: function(viewfinderWidth, viewfinderHeight) {
+            return {
+              width: Math.floor(viewfinderWidth * 0.95),
+              height: Math.floor(viewfinderHeight * 0.75)
+            };
+          }
+        },
+        false
+      );
 
       scanner.render(function(decodedText) {
         if (busy) return;
@@ -162,12 +169,18 @@
         busy = true;
 
         document.getElementById("partNumber").value = decodedText;
-        showMessage("Barcode detected. Searching...");
 
-        scanner.clear().then(function() {
+        showMessage("Barcode detected. Preparing result...");
+
+        const activeScanner = scanner;
+
+        activeScanner.clear().then(function() {
           scanner = null;
+          busy = false;
           searchPart(decodedText);
         }).catch(function() {
+          scanner = null;
+          busy = false;
           searchPart(decodedText);
         });
 
