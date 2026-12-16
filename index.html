@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -11,7 +12,7 @@
     body {
       font-family: Arial, sans-serif;
       text-align: center;
-      margin: 20px;
+      margin: 15px;
       background: #f4f6f8;
     }
 
@@ -20,25 +21,23 @@
     }
 
     #reader {
-  width: 100%;
-  max-width: 650px;
-  margin: 15px auto;
-}
+      width: 100%;
+      max-width: 600px;
+      margin: 15px auto;
+    }
 
-#reader video {
-  width: 100% !important;
-  height: auto !important;
-}
-    input, button {
+    #reader video {
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    button {
       box-sizing: border-box;
       width: 100%;
       max-width: 400px;
       padding: 14px;
       margin: 8px auto;
       font-size: 17px;
-    }
-
-    button {
       background: #1769aa;
       color: white;
       border: none;
@@ -50,6 +49,32 @@
       margin: 15px;
       font-weight: bold;
     }
+
+    #results {
+      max-width: 500px;
+      margin: 15px auto;
+      text-align: left;
+    }
+
+    .result {
+      background: white;
+      padding: 15px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px #ccc;
+    }
+
+    .result p {
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    #scannedNumber {
+      font-size: 20px;
+      color: #17365d;
+      font-weight: bold;
+    }
   </style>
 </head>
 
@@ -57,136 +82,220 @@
 
   <h2>SPARE PARTS LOOKUP</h2>
 
-  <p>Scan a spare parts barcode or enter a part number.</p>
+  <p>Scan a spare parts barcode to identify the item.</p>
 
   <div id="reader"></div>
 
-  <input
-    type="text"
-    id="partNumber"
-    placeholder="Enter Part Number manually"
-  >
+  <div id="message">Ready to scan.</div>
 
-  <button onclick="manualSearch()">
-    SEARCH PART NUMBER
-  </button>
+  <div id="scannedNumber"></div>
 
-  <button onclick="startScanner()">
+  <div id="results"></div>
+
+  <button id="startButton" onclick="startScanner()">
     START CAMERA SCANNER
   </button>
 
-  <div id="message"></div>
+  <button onclick="startScanner()">
+    SCAN ANOTHER PART
+  </button>
 
   <script>
-    // We will insert your Apps Script URL in the next step.
     const APPS_SCRIPT_URL =
       "https://script.google.com/macros/s/AKfycbxF1aO0A8jP3p1kGPKzIwqBJbKSfJntQzEMzvxDmQeFIp7KCbxTRBx6h-sOyvP_CL5a/exec";
 
     let scanner = null;
-    let busy = false;
+    let scanLocked = false;
+    let lookupInProgress = false;
 
     function showMessage(message) {
       document.getElementById("message").textContent = message;
     }
 
-   
-function searchPart(partNumber) {
-  const part = partNumber.trim();
-
-  if (!part) {
-    showMessage("Please enter a part number.");
-    return;
-  }
-
-  if (APPS_SCRIPT_URL.includes("PASTE_YOUR")) {
-    showMessage("Application connection is not configured yet.");
-    return;
-  }
-
-  const message = document.getElementById("message");
-
-  // Remove the previous result link.
-  message.replaceChildren();
-
-  message.textContent = "Part number detected: " + part;
-
-  const link = document.createElement("a");
-  link.href =
-    APPS_SCRIPT_URL + "?part=" + encodeURIComponent(part);
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.textContent = "VIEW PART DETAILS";
-
-  link.style.display = "block";
-  link.style.margin = "15px auto";
-  link.style.padding = "15px";
-  link.style.background = "#1769aa";
-  link.style.color = "white";
-  link.style.textDecoration = "none";
-  link.style.maxWidth = "300px";
-  link.style.borderRadius = "6px";
-
-  message.appendChild(link);
-}
-
-    function manualSearch() {
-      searchPart(document.getElementById("partNumber").value);
-    }
-
-        function startScanner() {
-      if (scanner) {
+    function startScanner() {
+      if (scanner || lookupInProgress) {
         return;
       }
 
-      busy = false;
-
-      document.getElementById("reader").innerHTML = "";
-
-      if (!window.Html5QrcodeScanner) {
+      if (!window.Html5Qrcode) {
         showMessage("Scanner library could not load. Check internet.");
         return;
       }
 
+      scanLocked = false;
+
+      document.getElementById("reader").innerHTML = "";
+      document.getElementById("results").replaceChildren();
+      document.getElementById("scannedNumber").textContent = "";
+
       showMessage("Starting camera...");
 
-      scanner = new Html5QrcodeScanner(
-        "reader",
+      const formats = [
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.CODE_93,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.CODABAR,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ];
+
+      scanner = new Html5Qrcode("reader", {
+        formatsToSupport: formats,
+        verbose: false
+      });
+
+      scanner.start(
+        { facingMode: "environment" },
         {
-          fps: 15,
-          qrbox: function(viewfinderWidth, viewfinderHeight) {
+          fps: 12,
+          qrbox: function(width, height) {
             return {
-              width: Math.floor(viewfinderWidth * 0.95),
-              height: Math.floor(viewfinderHeight * 0.75)
+              width: Math.floor(width * 0.85),
+              height: Math.floor(height * 0.45)
             };
-          }
+          },
+          aspectRatio: 1.5
         },
-        false
-      );
+        function(decodedText) {
+          if (scanLocked || lookupInProgress) return;
 
-      scanner.render(function(decodedText) {
-        if (busy) return;
+          scanLocked = true;
 
-        busy = true;
+          const part = String(decodedText).trim();
 
-        document.getElementById("partNumber").value = decodedText;
+          document.getElementById("scannedNumber").textContent =
+            "Scanned: " + part;
 
-        showMessage("Barcode detected. Preparing result...");
+          showMessage("Barcode detected. Searching database...");
 
-        const activeScanner = scanner;
+          stopScanner().then(function() {
+            lookupPart(part);
+          });
+        },
+        function() {}
+      ).then(function() {
+        showMessage("Camera ready. Point at the barcode.");
+      }).catch(function(error) {
+        scanner = null;
+        showMessage("Camera error: " + error);
+      });
+    }
 
-        activeScanner.clear().then(function() {
-          scanner = null;
-          busy = false;
-          searchPart(decodedText);
-        }).catch(function() {
-          scanner = null;
-          busy = false;
-          searchPart(decodedText);
+    function stopScanner() {
+      const activeScanner = scanner;
+
+      if (!activeScanner) {
+        return Promise.resolve();
+      }
+
+      return activeScanner.stop()
+        .catch(function() {})
+        .then(function() {
+          return activeScanner.clear().catch(function() {});
+        })
+        .then(function() {
+          if (scanner === activeScanner) {
+            scanner = null;
+          }
+        });
+    }
+
+    function lookupPart(part) {
+      lookupInProgress = true;
+
+      showMessage("Searching for " + part + "...");
+
+      const callbackName = "sparePartsLookupCallback";
+
+      const oldScript = document.getElementById("lookupScript");
+      if (oldScript) oldScript.remove();
+
+      window[callbackName] = function(response) {
+        delete window[callbackName];
+
+        const script = document.getElementById("lookupScript");
+        if (script) script.remove();
+
+        lookupInProgress = false;
+
+        if (!response || response.success !== true) {
+          showMessage(
+            response && response.error
+              ? response.error
+              : "Unable to retrieve database results."
+          );
+          return;
+        }
+
+        displayResults(response);
+      };
+
+      const script = document.createElement("script");
+      script.id = "lookupScript";
+
+      script.onerror = function() {
+        delete window[callbackName];
+        script.remove();
+        lookupInProgress = false;
+        showMessage("Connection error. Please try again.");
+      };
+
+      script.src =
+        APPS_SCRIPT_URL +
+        "?part=" + encodeURIComponent(part) +
+        "&callback=" + callbackName;
+
+      document.body.appendChild(script);
+    }
+
+    function displayResults(response) {
+      const results = document.getElementById("results");
+      results.replaceChildren();
+
+      const records = response.results || [];
+
+      if (records.length === 0) {
+        showMessage("No matching part number found.");
+        return;
+      }
+
+      showMessage("Matching part details found: " + records.length);
+
+      const fields = [
+        "PART NUMBER",
+        "ITEM NAME",
+        "MAKE",
+        "VEHICLE MODEL",
+        "VEHICLE YEAR"
+      ];
+
+      records.forEach(function(record) {
+        const card = document.createElement("div");
+        card.className = "result";
+
+        fields.forEach(function(field) {
+          const p = document.createElement("p");
+          const strong = document.createElement("strong");
+
+          strong.textContent = field + ": ";
+
+          p.appendChild(strong);
+          p.appendChild(
+            document.createTextNode(record[field] || "-")
+          );
+
+          card.appendChild(p);
         });
 
-      }, function() {});
+        results.appendChild(card);
+      });
     }
   </script>
 
 </body>
 </html>
+
